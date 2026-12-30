@@ -75,9 +75,14 @@ because the gate needs full history+tags, NDK, SDK, SDL3, qemu-i386 and network
   gameplay/VR logic regressions that matter most, cheaply; needs a curated list
   of "no external deps" suites.
 
-Recommendation: start with (b) on PRs (cheap, catches the common case), keep the
-owner's manual full gate as the release gate. Left as a recommendation, not
-done here, because it changes the CI cost model and is the owner's call.
+**Implemented in this PR (shape (b)):** `tools/run-quest-checks.py --core` runs
+the dependency-free subset (skips `CORE_EXCLUDE` — the suites needing full git
+history/tags, NDK, SDK, SDL3, qemu-i386, network or scipy), and
+`.github/workflows/regression-core.yml` runs it on every non-docs pull request
+and on demand. Verified green on the workflow's toolchain: **184 pass, 19
+skipped, 0 fail.** The full 203-suite gate (shape (a)) stays the owner's manual
+release gate — left as a recommendation, since it changes the CI cost model and
+is the owner's call.
 
 ### P2. Four open device reports from Test73b — blocked on logs, not code
 From `docs/TEST73B-CHECKLIST.md` ("Reports with no change"). Each was read

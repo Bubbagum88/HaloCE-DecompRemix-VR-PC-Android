@@ -1,0 +1,45 @@
+name: Regression gate (core subset)
+
+# Runs the dependency-free core of the host regression gate
+# (tools/run-quest-checks.py --core) on every pull request and on demand, so a
+# gameplay/VR logic regression is caught before it reaches main. This is NOT
+# the full gate: it skips the suites that need the Android NDK/SDK, SDL3
+# sources, qemu-i386, network or full git history (CORE_EXCLUDE in the runner).
+# The owner still runs the full gate by hand before a release. Kept cheap: one
+# Ubuntu job, a newer push to the same PR cancels an in-flight run, and
+# documentation-only pushes do not run it.
+#
+# Toolchain: the suites compile snippets with clang and the 32-bit
+# AddressSanitizer/UBSan runtime, so this installs clang, lld,
+# libclang-rt-<v>-dev and the 32-bit libc headers. No JDK/NDK/SDK needed for
+# the core subset.
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: regression-core-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld libclang-rt-18-dev gcc-multilib libc6-dev-i386 python3-pytest
+
+      - uses: actions/checkout@v4
+
+      - name: Run the core regression subset
+        run: python3 tools/run-quest-checks.py --core
